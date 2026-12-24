@@ -1,195 +1,167 @@
 # ida-re-mcp
 
-IDA Pro 9.3+ 的 headless 逆向工程 MCP 服务。任何支持 MCP 的 AI Agent（Codex、
-Claude Code、Kimi CLI 等）都可以通过 stdio 接入，让 Agent 直接驱动 IDA 分析
-PE / ELF 文件。当前支持 PE x86/x86-64，以及小端 ELF x86/x86-64/ARM/AArch64。
+本仓库现在把 **Hex-Rays 官方 IDA MCP** 作为默认入口：通过一个只含配置和资源的
+DSH 插件，把官方 MCP 注册为 `ida` stdio 服务，工具名以 `mcp__ida__*` 提供给
+Agent。官方服务固定使用 `ida-mcp==20261222.0.1`，DSH bundle 为
+`@local/ida-mcp-official` 1.2.0。
 
-## 功能
-
-- **静态分析**：程序概览与搜索（`program.*`）、函数、反汇编、类型、交叉引用、
-  字符串、伪代码、数据流切片
-- **IDB 修改**：重命名、注释、改类型等，每次修改生成新的分析版本（revision），
-  旧版本仍可读取
-- **动态调试**：Windows x86/x64 本机调试，断点、寄存器、线程、调用栈、内存读写
-- **产物**：Markdown / JSON 报告、样本与分析结果导出、IL2CPP 元数据
-- **协作**：分析结果持久化在本机 `data/`，多个 Agent 可通过 `workspace_id` 接手
-  同一份分析，不必重复导入样本
+早期的 `ida-re-mcp` 服务与 `@local/ida-re-mcp` 插件已转为旧 fork（legacy），
+基于已归档的上游项目，继续保留在本仓库和 `dsh-v1.1.0` Release 中，只作历史资料
+和回退选择，不再作为默认入口，也不承诺新功能。
 
 ## 要求
 
-- IDA Pro 9.3+ 及有效许可证
-- [uv](https://docs.astral.sh/uv/)
-- 读取伪代码需要对应处理器的 Hex-Rays Decompiler；动态调试需要 Windows
+- IDA Pro 9.4 或更高版本、有效许可证，并已安装和启用 `idalib`。官方 MCP 要求
+  IDA 9.4+；本仓库已经停止维护 IDA 9.2 兼容。
+- [uv](https://docs.astral.sh/uv/)。运行 DSH 的进程要能找到 `uv`；`uv` 不在
+  `PATH` 中时，把 MCP 条目的 `command` 改成 `uv` 可执行文件的绝对路径。
+- 首次运行需要联网，由 uv 下载 Python 3.13 和 `ida-mcp==20261222.0.1` 及其
+  依赖。插件不包含 Python 运行时、IDA、许可证或样本，也不承诺离线可用。
+- 安装包不会写入本机路径，也不会自动发现 IDA 安装目录。安装者要在 DSH 的 MCP
+  条目中设置 `IDADIR`，或者在运行 DSH 的同一用户下执行 IDA 自带的
+  `py-activate-idalib.py`，把 IDA 安装目录写入当前用户的 `ida-config.json`。
 
-## 快速开始
+## 安装官方 MCP 插件
 
-1. 确认 `config.toml` 中的 `ida_dir` 指向本机 IDA 安装目录，其余选项通常无需修改。
-2. 运行检查，确认 `healthy` 和 `worker.available` 都为 `true`：
+发布后的安装入口是 `dsh-v1.2.0` 的 bundle 文件
+`ida-mcp-official-dsh-1.2.0.tgz`：
 
-   ```powershell
-   uv run ida-re-mcp doctor --config config.toml
-   ```
+https://github.com/UranusNo7/ida-re-mcp/releases/download/dsh-v1.2.0/ida-mcp-official-dsh-1.2.0.tgz
 
-   `doctor` 检查 IDA 的基础运行环境。它尚未打开数据库，因此
-   `worker.hexrays_available` 为 `null`；当前处理器的 Hex-Rays 能力会在实际查询时检查。
+`dsh-v1.2.0` 尚未发布时这个地址不能下载，发布后才可用；实际发布的文件和版本以
+GitHub Release 页面为准。
 
-3. 在你的 Agent 客户端中登记一个 stdio MCP 服务，启动命令为：
+1. 在 DSH 插件管理器中安装上述 `.tgz`。管理器不接受 URL 时，先下载同一个文件，
+   再用它的绝对路径安装。GitHub Release 页面自动生成的 “Source code (zip /
+   tar.gz)” 是仓库快照，不是安装包。
+2. 先禁用旧插件 `@local/ida-re-mcp`（`include:ida-re-mcp`），再启用新插件
+   `@local/ida-mcp-official`（`include:ida-official-mcp`）。两个插件不要同时
+   运行，否则同一个 Agent 会同时看到两套 IDA 工具，容易选错。
+3. 在新会话中调用 `mcp__ida__list_databases` 确认连接。分析时先用
+   `mcp__ida__open_database` 打开样本；需要查询 API 时调用
+   `mcp__ida__reference`，查询和修改调用 `mcp__ida__execute_python`；完成后用
+   `mcp__ida__save_database` 保存，用 `mcp__ida__close_database` 释放数据库。
 
-   ```powershell
-   uv run ida-re-mcp serve --config config.toml
-   ```
+### 配置 uv 与 IDA 安装目录
 
-   以 Codex 为例，在 `config.toml` 中加入：
+- **uv 不在 PATH 中**：把该 MCP 条目的 `command` 改为 `uv` 的绝对路径。发布包
+  默认的启动命令是：
 
-   ```toml
-   [mcp_servers.ida-re-mcp]
-   command = "uv"
-   args = ["run", "ida-re-mcp", "serve", "--config", "config.toml"]
-   cwd = 'D:\path\to\ida-re-mcp'
-   startup_timeout_sec = 240.0
-   tool_timeout_sec = 3900.0
-   ```
-
-   其他客户端同理，工作目录指向本项目即可。这里的
-   `startup_timeout_sec` 和 `tool_timeout_sec` 只限制客户端等待 MCP 服务的时间。
-   IDA 子进程的单次操作时限由本项目 `config.toml` 的 `[workers]` 控制：
-   `operation_timeout_seconds` 用于普通查询、分析细化、IDB 修改和 `expert.execute`，
-   `initial_analysis_timeout_seconds` 单独用于首次导入时的 IDA 自动分析。
-   默认值和最大值分别为 1 小时和 3 小时。`expert.execute.timeout_seconds`
-   可以缩短单次 Expert worker 操作，但不能超过 `operation_timeout_seconds`；
-   修改配置后需要重启 MCP 服务。
-
-## 作为 DSH 插件使用
-
-Release 提供一个只含配置的 DSH bundle：它把本项目注册为 DSH 的 `ida_re` stdio
-MCP 服务，工具以 `mcp__ida_re__<tool>` 的形式提供给 Agent。bundle 不含 Python
-代码，服务启动时由 uv 从同一次 Release 里固定地址的 wheel 安装并运行，因此
-不需要把本仓库放到某个固定目录。
-
-### 安装前准备
-
-- uv：运行 DSH 的进程要能找到 `uv`。uv 不在 PATH 中时，把 MCP 条目的 `command`
-  改成 uv 可执行文件的绝对路径。
-- IDA Pro 9.3+ 和有效许可证；动态调试需要 Windows。
-- 网络：第一次启动要下载 Python 3.13 和项目依赖，换 Release 版本时也一样。
-  插件不包含 Python 运行时，也不承诺离线可用。
-
-### 从 Release 安装
-
-在 DSH 插件管理器中安装这个 Release 资产：
-
-https://github.com/UranusNo7/ida-re-mcp/releases/download/dsh-v1.1.0/ida-re-mcp-dsh-1.1.0.tgz
-
-安装后启用 `@local/ida-re-mcp`，在新会话中调用任一 `mcp__ida_re__*` 工具
-（例如 `workspace.list`）确认连接。
-
-插件管理器不接受 URL 时，先下载同一个 `.tgz`，再用它的绝对路径安装。GitHub
-Release 页面自动生成的 “Source code (zip / tar.gz)” 是仓库快照，不是安装包，
-不能用来安装。
-
-### 指定 IDA 安装目录
-
-服务不扫描磁盘，也不会猜测 IDA 的位置，必须明确指定：
-
-- 在 DSH 的 MCP 条目环境变量中设置 `IDADIR`，值为 IDA 安装目录；或者
-- 写平台默认配置文件，设置 `runtime.ida_dir`（必须是绝对路径）。Windows 的
-  配置文件是 `%LOCALAPPDATA%\ida-re-mcp\config.toml`：
-
-  ```toml
-  schema_version = "1"
-
-  [runtime]
-  ida_dir = 'D:\Tool\IDA'
+  ```powershell
+  uv tool run --python 3.13 --from "ida-mcp==20261222.0.1" ida-mcp stdio --agent=dsh
   ```
 
-  macOS 为 `~/Library/Application Support/ida-re-mcp/config.toml`，Linux 为
-  `~/.config/ida-re-mcp/config.toml`。
+- **指定 IDA 安装目录**：在 MCP 条目的 `env` 中设置 `IDADIR`，值为 IDA 安装
+  目录的绝对路径。这个 MCP 条目中的 `IDADIR` 优先级高于 `ida-config.json`，
+  建议只写在该条目里，不要设为系统全局变量。
+- **使用 IDA 激活配置**：也可以在运行 DSH 的同一用户下，用任意 Python 3 运行
+  IDA 自带的激活脚本，它会写入 `ida-config.json`：
 
-`IDADIR` 环境变量和 `runtime.ida_dir` 都没有指定时，服务仍能启动，
-`workspace.list` 这类不依赖 IDA 的工具可以正常调用；但 `doctor` 会报告 IDA
-不可用，导入样本、静态分析、修改和调试等依赖 IDA 的操作会失败。
+  ```powershell
+  python "<IDA 安装目录>\idalib\python\py-activate-idalib.py" -d "<IDA 安装目录>"
+  ```
 
-没有配置文件时，服务使用平台用户数据目录和以下默认策略：
+  在 Windows 上，配置文件是 `%APPDATA%\Hex-Rays\IDA Pro\ida-config.json`；
+  macOS 和 Linux 为 `~/.idapro/ida-config.json`。写入的值形如：
 
-- `authoring`、`debug_launch` 开启；
-- `debug_attach`、`expert` 关闭。
+  ```json
+  {
+    "Paths": {
+      "ida-install-dir": "D:\\Tool\\IDA"
+    }
+  }
+  ```
 
-需要附加外部进程或执行任意 IDAPython 时，在配置文件的 `[policy]` 中显式开启
-并重启服务。
+- **首次启动较慢**：可以先在终端运行下面的命令，把 Python 3.13 和依赖下载到
+  uv 缓存；它只检查命令能否启动，不会打开数据库：
 
-### 首次启动
+  ```powershell
+  uv tool run --python 3.13 --from "ida-mcp==20261222.0.1" ida-mcp --help
+  ```
 
-第一次连接要下载 Python 3.13 和依赖，可能比 MCP 客户端的启动等待更久。安装后
-先手动运行一次检查，把依赖放进本机缓存：
+仓库里的 `dsh-plugin-official/cordis.patch.yml` 是本机开发用的配置，带有本机
+uv 路径和 `IDADIR`，不要把它当作其他人的安装步骤；Release 打包脚本会在临时
+目录生成去掉本机路径的可移植配置。
 
-```powershell
-uv tool run --python 3.13 --from "<bundle 中记录的 wheel 地址>" ida-re-mcp doctor
-```
+## 官方 MCP 工具与安全边界
 
-wheel 地址记录在 bundle 的 `cordis.patch.yml` 和 `README.md` 中（下载 tgz 解开
-即可查看），形如
-`https://github.com/UranusNo7/ida-re-mcp/releases/download/dsh-v1.1.0/ida_re_mcp-1.0.0.dev0-py3-none-any.whl#sha256=...`，
-原样复制即可。输出 `healthy: true` 后再回到 DSH 连接；`doctor` 的
-`runtime_paths` 会列出实际使用的 data、logs 目录。
+官方 MCP 提供 6 个工具：
 
-地址里的 `#sha256=` 只是版本指纹；在 uv 0.13.1 上实测不会强制校验，需要核对
-文件时按 Release 的 `SHA256SUMS` 手动比较。
+| 工具 | 作用 |
+| --- | --- |
+| `open_database` | 打开可执行文件、共享库、固件或已有 `.i64`/`.idb`，在 headless worker 中运行 IDA 自动分析 |
+| `reference` | 按任务或名称查询 IDA Python API（`ida-domain` 及插件）的签名和示例 |
+| `execute_python` | 在已打开的数据库上执行 IDAPython 与 `ida-domain` 代码，返回结果和 stdout/stderr |
+| `list_databases` | 列出当前打开的 IDA 数据库、实例编号和后端类型 |
+| `save_database` | 把重命名、注释、类型修改、字节补丁等保存到 `.i64` |
+| `close_database` | 释放当前会话对该数据库的占用；最后一个占用释放时 headless worker 会保存并关闭 IDB |
 
-如果只在 DSH 的 MCP 条目里设置了 `IDADIR`，当前终端没有这个变量，运行 `doctor`
-前先补上，否则它会按缺少 IDA 的默认配置检查：
+`execute_python` 可以执行任意 IDAPython：读取和修改数据库、补丁字节，也能访问
+worker 进程有权限访问的本机文件和资源。官方 MCP 没有旧 fork 的 `workspace`、
+`change.prepare` / `change.apply` 或 `[policy]` 限制，安全边界是运行该服务的
+操作系统用户权限和 DSH 对工具调用的授权。请只分析可信样本；处理不可信样本时
+使用专用的低权限账户或隔离环境，不要用管理员账户运行，并保留 IDB 备份。
+`reference` 和 `list_databases` 只读；`open_database`、`execute_python`、
+`save_database` 可能写入或改变数据库文件。
 
-```powershell
-$env:IDADIR = 'D:\Tool\IDA'
-```
+## 旧 fork（legacy）与回退
 
-安装后的数据和日志位于平台用户数据目录（Windows 为
-`%LOCALAPPDATA%\ida-re-mcp`），与本仓库源码方式使用的 `data/` 是两套目录，
-不会自动迁移或删除原有数据。
+旧 `ida-re-mcp` fork 的服务代码、`dsh-plugin/` 和 `dsh-v1.1.0` Release 继续
+保留：
 
-发布和打包细节见 [docs/dsh-release.md](docs/dsh-release.md)，相关模块说明见
-[docs/project-structure.md](docs/project-structure.md)。
+- 仓库中的旧源码和 `dsh-v1.1.0` Release 资产不删除，版本和校验值保持原样。
+  旧 fork 的发布、安装和故障排查见 [docs/dsh-release.md](docs/dsh-release.md)。
+- 官方 MCP 的 DSH bundle 只含配置和资源，不新建也不上传 `ida-re-mcp` 的
+  Python wheel；官方服务由 uv 从 PyPI 安装固定版本 `ida-mcp==20261222.0.1`。
+- 旧 fork 原有的工具、分析版本（revision）、报告、导出、动态调试和 IL2CPP 等
+  增强只作为历史功能按需保留，当前没有新功能承诺。旧 fork 当前源码要求
+  IDA 9.3+；重新安装历史 Release 时，以该 Release 的说明为准。
 
-### 本机源码开发（仅本机）
+需要回到旧 fork 时：
 
-`dsh-plugin/` 仍保留本机开发用的配置：先 `uv sync --locked`，把 `dsh-plugin`
-目录安装到 DSH，再启用 `@local/ida-re-mcp`。它的 `command` 和 `cwd` 是本机
-绝对路径，移动仓库后需要同步修改。这种方式不进 Release，也不适合作为其他人
-的安装步骤。
+1. 先禁用 `@local/ida-mcp-official`（`include:ida-official-mcp`），确保同一
+   时间只启用一套 IDA MCP。
+2. 重新启用本机已有的 `@local/ida-re-mcp`（`include:ida-re-mcp`）。如果旧插件
+   已被移除，按 [docs/dsh-release.md](docs/dsh-release.md) 重新安装旧 Release
+   `dsh-v1.1.0`，并为旧 fork 配置 uv 绝对路径和 `IDADIR`；旧 fork 也支持在
+   平台配置文件中填写 `runtime.ida_dir`。
+3. 旧 fork 的分析数据仍在原来的项目 `data/` 或平台用户数据目录
+   `%LOCALAPPDATA%\ida-re-mcp`，安装或停用官方插件不会删除它们。切回后继续
+   使用原有的 `workspace_id`。
 
-## 工作原理
+## 数据目录
 
-```
-Agent ──stdio/MCP──▶ supervisor ──IPC──▶ IDA headless worker
-                          │                     │
-                       data/ 持久化 ◀───────────┘
-```
-
-- 服务进程（supervisor）只负责协议和调度，真正的分析在独立的 IDA 子进程中执行；
-  IDA 崩溃不会影响 MCP 连接，空闲 worker 会自动退出。
-- 导入的样本副本、IDB、每次修改生成的 revision 都写入 `data/`，日志写入 `logs/`；
-  相对路径以 `config.toml` 所在目录为准。
-- 长任务（首次分析、报告生成）返回 `operation` 编号，用 `operation.wait` 等待完成。
-- 首次分析失败或取消且尚未产生 revision 时，使用 `workspace.retry` 重新分析已有
-  workspace；不要再次导入同一份样本。
-- 所有修改走 `change.prepare` → `change.apply` 两段提交，prepare 先校验，
-  apply 成功后才产生新 revision。
-- 工具结果的完整数据在 `structuredContent` 中，附带的中文文本只是摘要；
-  出错时第一段文本说明原因和下一步，第二段是 `{code,message,details}` 错误对象。
-- 单个函数反编译失败时，错误会保留 IDA 提供的函数地址、失败位置和 Hex-Rays 错误码。
-  例如 `MERR_BADCALL` 表示调用参数分析失败，应检查调用指令和被调用函数原型；
-  用 `function.inspect` 的 `instructions`、`types` 视图继续检查，原始诊断可在会话日志中找到。
-  `capability_unavailable` 用于当前环境无法提供所需能力的情况，例如缺少对应处理器的授权。
-
-默认配置允许修改 IDB、启动调试、附加外部进程和执行任意 IDAPython。不需要这些
-功能时，在 `config.toml` 的 `[policy]` 中关闭对应选项并重启服务。
+官方 MCP 默认把会话记录和状态放在 IDA 用户目录下：Windows 为
+`%APPDATA%\Hex-Rays\IDA Pro\mcp` 和 `%APPDATA%\Hex-Rays\IDA Pro\nexus`，
+macOS/Linux 为 `~/.idapro/mcp` 和 `~/.idapro/nexus`。`open_database` 打开的
+样本如果在保存时生成 `.i64`，文件位于样本副本所在目录。这些位置与旧 fork 的
+项目 `data/`、平台用户数据目录 `%LOCALAPPDATA%\ida-re-mcp` 不同，不会自动
+迁移旧数据，也不会删除旧数据。详细说明、迁移步骤和已实测范围见
+[docs/official-mcp.md](docs/official-mcp.md)。
 
 ## 开发
+
+完整检查：
 
 ```powershell
 ./scripts/run_quality.ps1
 ```
 
-运行格式检查、类型检查、全部测试和 MCP 启动检查，任一步失败即返回非零退出码。
+构建官方插件的 Release 资产（只生成 `.tgz` 和 `SHA256SUMS`，写入
+`dist/official-dsh-release/`，不提交）：
+
+```powershell
+uv run --locked python scripts/build_official_dsh_bundle.py
+```
+
+相关文档：
+
+- [docs/official-mcp.md](docs/official-mcp.md)：官方 MCP 的安装配置、迁移、
+  真实样本实测记录和安全边界
+- [docs/dsh-release.md](docs/dsh-release.md)：旧 fork `dsh-v1.1.0` 的历史发布
+  与安装资料
+- [docs/project-structure.md](docs/project-structure.md)：官方插件与旧 fork 的
+  相关模块说明
 
 ## 许可证
 

@@ -1,0 +1,21 @@
+- insert:
+    - id: ida-official-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: ida
+        transport: stdio
+        command: 'C:\Users\UranusNo7\AppData\Roaming\Python\Python313\Scripts\uv.exe'
+        args:
+          - tool
+          - run
+          - --python
+          - '3.13'
+          - --from
+          - 'ida-mcp==20261222.0.1'
+          - ida-mcp
+          - stdio
+          - --agent=dsh
+        env:
+          IDADIR: 'D:\Tool\IDA'
+        toolCallTimeoutMs: 3900000
+        failOnStartupError: true

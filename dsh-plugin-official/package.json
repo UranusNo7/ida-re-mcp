@@ -1,0 +1,24 @@
+{
+  "name": "@local/ida-mcp-official",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "通过官方 Hex-Rays IDA MCP 为 DeepSeek Harness 提供 ida MCP 服务。",
+  "license": "MIT",
+  "exports": {
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

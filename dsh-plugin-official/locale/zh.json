@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "IDA 逆向分析（官方 MCP）",
+    "description": "通过 Hex-Rays 官方 IDA MCP 为 Agent 提供数据库打开、IDAPython 分析与保存能力。"
+  }
+}

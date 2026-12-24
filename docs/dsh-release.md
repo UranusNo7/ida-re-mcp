@@ -1,7 +1,15 @@
-# DSH 插件的发布与安装
+# DSH 插件的发布与安装（旧 fork，legacy）
+
+> **旧 fork 说明**：本文件记录旧 `ida-re-mcp` DSH 插件和 `dsh-v1.1.0` Release
+> 的发布与安装，现在只作历史资料和回退参考。默认入口已经改为 Hex-Rays 官方
+> IDA MCP，对应的 DSH bundle 是 `@local/ida-mcp-official` 1.2.0，固定使用
+> `ida-mcp==20261222.0.1`，安装与迁移见 [README](../README.md) 和
+> [official-mcp.md](official-mcp.md)。旧 Release 的资产和校验值保持原样，不删除
+> 也不重新发布；本仓库不为官方 MCP 新建 Python wheel，旧 fork 也不再承诺新功能。
 
 本文件说明 DSH 插件的 Release 内容、构建和发布步骤，以及安装、升级和故障排查。
-插件本身只包含配置；服务代码来自同一次 Release 中固定地址的 Python wheel。
+旧 fork 的插件本身只包含配置；服务代码来自同一次 Release 中固定地址的 Python
+wheel。旧 fork 与官方 MCP 不要同时启用。
 
 ## Release 内容
 

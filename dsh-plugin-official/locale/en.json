@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "IDA Reverse Engineering (Official MCP)",
+    "description": "Connects the official Hex-Rays IDA MCP so the agent can open databases, run IDAPython analysis, and save changes."
+  }
+}
