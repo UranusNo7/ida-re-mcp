@@ -185,3 +185,26 @@
 - 回滚：删除本条 progress 记录；提交与 Release 不受影响。
 - 本条记录之后由 lead 提交第二笔文档与日志改动，不改动 tag 和已上传资产。
 
+## 2026-12-24 - Task: 停止维护 IDA 9.2 兼容
+
+### What was done
+
+- 移除 IDA 9.2 专项兼容：最低版本恢复为 9.3+，删除调试 worker 的版本门槛检查
+  及其单元测试；保留对运行时启动提示横幅的通用解析。
+- 更新 README、Release 文档、CLI 文案和发布包内 README 的版本要求为 9.3+。
+  历史进度记录保持原样，现有 Release 资产未重新构建或发布。
+
+### Testing
+
+- 相关单元测试（worker runtime、supervisor backend、DSH release、CLI）共 41 个通过。
+- 受影响 Python 文件 Ruff 格式与检查通过，basedpyright 0 errors。
+- 本机 `ida-re-mcp doctor --config config.toml`：`healthy: true`，IDA 9.5。
+
+### Notes
+
+- 改动文件：`README.md`、`docs/dsh-release.md`、`progress.md`、
+  `scripts/build_dsh_release.py`、`src/ida_re_mcp/{cli.py}`、
+  `src/ida_re_mcp/supervisor/backend.py`、
+  `src/ida_re_mcp/worker/{_ida.py,runtime.py}`、
+  `tests/ida/test_worker_e2e.py`、`tests/unit/{test_supervisor_backend.py,test_worker_runtime.py}`。
+- 回滚：恢复上述文件的上一版内容并删除本条记录。

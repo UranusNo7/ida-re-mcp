@@ -71,7 +71,7 @@ uv run --locked python scripts/build_dsh_release.py --uv <uv 命令或绝对路�
 
 - uv：运行 DSH 的进程必须能找到 `uv`。uv 不在 PATH 中时，把 MCP 条目的
   `command` 改成 uv 可执行文件的绝对路径。
-- IDA Pro 9.2+ 和有效许可证；动态调试需要 IDA Pro 9.3+ 和 Windows。
+- IDA Pro 9.3+ 和有效许可证；动态调试需要 Windows。
 - 网络：第一次启动时 uv 要下载 Python 3.13 和项目依赖，换 Release 版本时也要
   重新下载。插件不包含 Python 运行时，不承诺离线可用。
 

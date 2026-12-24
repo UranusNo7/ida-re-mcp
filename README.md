@@ -1,9 +1,8 @@
 # ida-re-mcp
 
-IDA Pro 9.2+ 的 headless 逆向工程 MCP 服务。任何支持 MCP 的 AI Agent（Codex、
+IDA Pro 9.3+ 的 headless 逆向工程 MCP 服务。任何支持 MCP 的 AI Agent（Codex、
 Claude Code、Kimi CLI 等）都可以通过 stdio 接入，让 Agent 直接驱动 IDA 分析
 PE / ELF 文件。当前支持 PE x86/x86-64，以及小端 ELF x86/x86-64/ARM/AArch64。
-动态调试需要 IDA Pro 9.3+；IDA 9.2 可用于静态分析。
 
 ## 功能
 
@@ -18,7 +17,7 @@ PE / ELF 文件。当前支持 PE x86/x86-64，以及小端 ELF x86/x86-64/ARM/A
 
 ## 要求
 
-- IDA Pro 9.2+ 及有效许可证；动态调试需要 IDA Pro 9.3+
+- IDA Pro 9.3+ 及有效许可证
 - [uv](https://docs.astral.sh/uv/)
 - 读取伪代码需要对应处理器的 Hex-Rays Decompiler；动态调试需要 Windows
 
@@ -71,7 +70,7 @@ MCP 服务，工具以 `mcp__ida_re__<tool>` 的形式提供给 Agent。bundle �
 
 - uv：运行 DSH 的进程要能找到 `uv`。uv 不在 PATH 中时，把 MCP 条目的 `command`
   改成 uv 可执行文件的绝对路径。
-- IDA Pro 9.2+ 和有效许可证；动态调试需要 IDA Pro 9.3+ 和 Windows。
+- IDA Pro 9.3+ 和有效许可证；动态调试需要 Windows。
 - 网络：第一次启动要下载 Python 3.13 和项目依赖，换 Release 版本时也一样。
   插件不包含 Python 运行时，也不承诺离线可用。
 

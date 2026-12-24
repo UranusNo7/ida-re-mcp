@@ -447,8 +447,8 @@ class SubprocessIdaBackend:
 def decode_probe_output(stdout: bytes) -> object | None:
     """取探测进程 stdout 中最后一行 JSON。
 
-    IDA 9.2 的 idalib 在导入时会先打印 Qt 迁移提示，因此不能要求整个
-    stdout 只有一段 JSON。
+    IDA 运行时在启动时可能先打印提示信息，因此不能要求整个 stdout
+    只有一段 JSON。
     """
 
     for line in reversed(stdout.splitlines()):

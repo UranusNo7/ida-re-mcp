@@ -160,7 +160,7 @@ def test_runtime_probe_is_headless_and_current(
     assert result["ida_ok"] is True
     version_text = str(result["ida_kernel_version"])
     version_parts = tuple(int(part) for part in version_text.split(".")[:2])
-    assert version_parts >= (9, 2)
+    assert version_parts >= (9, 3)
 
 
 @pytest.mark.ida

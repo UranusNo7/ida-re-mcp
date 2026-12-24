@@ -78,7 +78,7 @@ README_TEMPLATE = """\
 这个包把 [ida-re-mcp]({repository}) 注册为 DeepSeek Harness 的 `ida_re` MCP 服务，
 工具以 `mcp__ida_re__<tool>` 的形式提供给 Agent。
 
-安装前请确认已经安装 uv 和 IDA Pro 9.2+。服务启动时由 uv 从固定版本的 wheel
+安装前请确认已经安装 uv 和 IDA Pro 9.3+。服务启动时由 uv 从固定版本的 wheel
 地址安装并运行，不需要先把本仓库放到固定目录。
 
 需要检查本机 IDA 环境时，可以在任意目录运行：

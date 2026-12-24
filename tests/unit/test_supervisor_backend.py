@@ -608,12 +608,12 @@ def test_decode_probe_output_skips_runtime_banner() -> None:
         b"######################################################################\n"
         b"# Please note that IDA is now using Qt 6\n"
         b"######################################################################\n"
-        b'{"available":true,"ida_kernel_version":"9.2"}\n'
+        b'{"available":true,"ida_kernel_version":"9.5"}\n'
     )
 
     assert backend_module.decode_probe_output(stdout) == {
         "available": True,
-        "ida_kernel_version": "9.2",
+        "ida_kernel_version": "9.5",
     }
 
 
