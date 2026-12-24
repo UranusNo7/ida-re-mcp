@@ -12,11 +12,12 @@
 | DSH bundle | `@local/ida-mcp-official` 1.2.0 |
 | Release tag | `dsh-v1.2.0` |
 | Release 资产 | `ida-mcp-official-dsh-1.2.0.tgz` |
-| 安装入口（发布后生效） | https://github.com/UranusNo7/ida-re-mcp/releases/download/dsh-v1.2.0/ida-mcp-official-dsh-1.2.0.tgz |
+| 安装入口 | https://github.com/UranusNo7/ida-re-mcp/releases/download/dsh-v1.2.0/ida-mcp-official-dsh-1.2.0.tgz |
 
-`dsh-v1.2.0` 尚未发布时上面的安装地址不可下载，发布后才生效。实际发布的版本和
-文件以 GitHub Release 页面为准。旧 fork 的 `dsh-v1.1.0` Release 与此无关，见
-[README](../README.md) 和 [dsh-release.md](dsh-release.md)。
+`dsh-v1.2.0` 已公开，Release 包含上述 2825 字节的 tgz 和 `SHA256SUMS`，不包含新的
+Python wheel。实际发布的版本和文件以 GitHub Release 页面为准。旧 fork 的
+`dsh-v1.1.0` Release 与此无关，见 [README](../README.md) 和
+[dsh-release.md](dsh-release.md)。
 
 ## 前置条件
 
@@ -225,13 +226,31 @@ IL2CPP 结果，请按下面的回退步骤切回旧插件。官方 `open_databa
 `native_elf_arm64.so` 和 `chimelib_dll.dll`。三个样本都执行成功并能反编译首个
 函数，枚举到的函数数量分别为 15、12、272。
 
+### 真实 Release 与回退开关
+
+- 在未登录 GitHub 的网络请求中下载 `dsh-v1.2.0` 的 tgz 和 `SHA256SUMS`，资产
+  哈希与发布清单一致。`plugin_manager` 以真实 Release URL 下载并安装
+  `@local/ida-mcp-official` 1.2.0 成功。
+- 本机运行 DSH 的进程 PATH 中没有 `uv`；直接使用 Release 中的默认
+  `command: uv` 时，插件未能激活并提示 MCP 连接失败。随后用临时 overlay 仅为
+  该 MCP 条目补充本机 uv 绝对路径和 `IDADIR`（不改 tgz 内的配置），官方服务
+  成功激活，`list_databases`、打开 `native_elf_arm64.so`、用 `execute_python`
+  枚举 12 个函数并反编译首个函数、`close_database` 全部成功。由此确认 Release
+  安装与官方服务可用，也确认新用户必须完成上面的 uv 和 IDA 目录配置。
+- 删除临时 overlay、卸载该 Release 包并重新安装来自本仓库的
+  `dsh-plugin-official` 后，`include:ida-official-mcp` 为 active，
+  `include:ida-re-mcp` 为 inactive；切换回旧 fork 时旧工具可以列出原有 7 个工作区，
+  再次切回官方入口正常。原有 `data/` 和旧 Release 未被删除。
+
 ### 尚未实测的部分
 
 - 没有安装官方 IDA GUI 插件，也没有测试在 IDA GUI 中打开、共享或切换数据库。
 - 没有在其他操作系统、其他 IDA 版本或 IDA 9.4 上验证。
-- `dsh-v1.2.0` 的 GitHub Release 在本文更新时尚未发布，因此没有测试通过真实
-  Release URL 安装这个 tgz，也没有测试在全新的 DSH profile 中从该 tgz 安装。
+- 没有在全新的 DSH profile 中从 Release tgz 安装；本次是在现有 profile 中验证，
+  并使用临时 overlay 补充 `uv` 路径与 `IDADIR`。
 - 没有测试旧 fork 的分析数据直接交给官方 MCP 读取或继续编辑。
+- 没有测试官方 MCP 的客户端主动取消在途调用；超时（1 秒）后再次
+  `execute_python` 已实测能恢复并返回结果。
 
 ## 可选 GUI 插件（本次未实测）
 

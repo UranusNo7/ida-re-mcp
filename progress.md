@@ -208,3 +208,48 @@
   `src/ida_re_mcp/worker/{_ida.py,runtime.py}`、
   `tests/ida/test_worker_e2e.py`、`tests/unit/{test_supervisor_backend.py,test_worker_runtime.py}`。
 - 回滚：恢复上述文件的上一版内容并删除本条记录。
+
+## 2026-12-24 - Task: 将 DSH 默认入口迁移到官方 IDA MCP
+
+### What was done
+
+- 新增配置型 DSH 插件 `dsh-plugin-official/`，注册固定
+  `ida-mcp==20261222.0.1` 为 `ida` stdio MCP；停止默认启用旧 fork，并保留
+  `dsh-plugin/`、旧 Python 服务、原 `data/` 和 `dsh-v1.1.0` Release 作回退。
+- 新增 `scripts/build_official_dsh_bundle.py` 生成只含配置与资源的确定性
+  `ida-mcp-official-dsh-1.2.0.tgz` 和 `SHA256SUMS`；发布包移除本机路径，
+  固定官方包版本，不构建新 Python wheel。
+- 更新 README、`docs/official-mcp.md`、旧 Release 的 legacy 说明和项目结构文档。
+  未合并上游归档提交的 Python 3.14/构建工具调整；未为版本回滚、报告、IL2CPP
+  或调试另写脚本，旧能力随 fork 冻结保留。
+
+### Testing
+
+- 全量 `pytest tests/unit tests/integration -q`：580 passed；Ruff 格式/检查通过，
+  basedpyright 0 errors。新增打包与旧发布的针对性测试 26 passed。
+- 官方 MCP 在 DSH 内实测：`list_databases`、`reference`、`open_database`、
+  `execute_python`、`save_database`、`close_database` 成功。临时 PE x64 样本
+  枚举 13 个函数并取 Hex-Rays 伪代码，改名保存后关闭重开仍保留；执行超时 1 秒
+  能返回错误，随后继续查询恢复。独立官方 stdio 验证 ELF x64、ELF ARM64 和
+  `chimelib_dll.dll` 可反编译，函数数分别为 15、12、272。
+- 本机切换：先停用 `include:ida-re-mcp` 再启用 `include:ida-official-mcp`，
+  `application: applied`；回退开关时旧服务可列出原有 7 个工作区，再切回官方成功。
+  未安装或测试官方 GUI 插件共享，未测试其他平台/IDA 版本或旧数据交官方读取。
+- 发布与真实安装：提交 `edff2ca`、tag `dsh-v1.2.0` 已推送；GitHub Release 公开
+  资产 `ida-mcp-official-dsh-1.2.0.tgz`（SHA-256
+  `37f043a226d311dc3444c98a7bb57ca7f5a7007d797a28f55a4a8fef4071cb62`，2825 字节）
+  和 `SHA256SUMS`。匿名下载逐文件哈希一致；`plugin_manager` 以真实 URL 安装
+  1.2.0。因本机 DSH PATH 无 uv，直接激活报连接失败；临时 overlay 仅补 uv 绝对路径
+  与 `IDADIR` 后激活成功，ARM64 样本枚举并反编译 12 个函数、正常关闭，随后
+  临时覆盖与 Release 包已移除并恢复本机 `dsh-plugin-official` 安装。
+
+### Notes
+
+- 改动文件：`README.md`、`docs/official-mcp.md`、`docs/dsh-release.md`、
+  `docs/project-structure.md`、`dsh-plugin-official/`（manifest/patch/locale/
+  icon/README/LICENSE）、`scripts/build_official_dsh_bundle.py`、
+  `tests/unit/test_official_dsh_bundle.py`、`progress.md`。
+- 官方 MCP 的 `execute_python` 为任意 IDAPython；未设置旧 fork 的细粒度策略。
+  官方工具需先配置 uv（PATH 或 command 绝对路径）和 IDADIR。
+- 回滚：停用新插件并启用旧 `@local/ida-re-mcp`；旧 `dsh-v1.1.0` 资产与 `data/`
+  未改。发布资产冻结，后续提交不重建或覆盖 `dsh-v1.2.0` 标签资产。

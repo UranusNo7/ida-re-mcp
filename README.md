@@ -23,13 +23,13 @@ Agent。官方服务固定使用 `ida-mcp==20261222.0.1`，DSH bundle 为
 
 ## 安装官方 MCP 插件
 
-发布后的安装入口是 `dsh-v1.2.0` 的 bundle 文件
+已发布的安装入口是 `dsh-v1.2.0` 的 bundle 文件
 `ida-mcp-official-dsh-1.2.0.tgz`：
 
 https://github.com/UranusNo7/ida-re-mcp/releases/download/dsh-v1.2.0/ida-mcp-official-dsh-1.2.0.tgz
 
-`dsh-v1.2.0` 尚未发布时这个地址不能下载，发布后才可用；实际发布的文件和版本以
-GitHub Release 页面为准。
+这个 Release 已公开，资产只有上述 tgz 和 `SHA256SUMS`，不包含新的 Python wheel。
+安装前按下文确认 uv、`IDADIR` 和许可证；发布包不会自动补上这些环境配置。
 
 1. 在 DSH 插件管理器中安装上述 `.tgz`。管理器不接受 URL 时，先下载同一个文件，
    再用它的绝对路径安装。GitHub Release 页面自动生成的 “Source code (zip /
